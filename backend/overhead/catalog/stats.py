@@ -40,9 +40,7 @@ def summary(sc: pd.DataFrame, gp_count: int | None = None) -> dict[str, Any]:
         "starlink_on_orbit": starlink_on,
         "starlink_share_of_working": round(starlink_working / working, 4) if working else 0.0,
         "owners_with_objects": int(on["OWNER"].nunique()),
-        "latest_launch": (
-            sc["LAUNCH_DATE"].max().date().isoformat() if sc["LAUNCH_DATE"].notna().any() else None
-        ),
+        "latest_launch": (sc["LAUNCH_DATE"].max().date().isoformat() if sc["LAUNCH_DATE"].notna().any() else None),
         "gp_tracked": gp_count,
     }
 
@@ -58,9 +56,12 @@ def launches_by_year(sc: pd.DataFrame) -> dict[str, Any]:
         .sort_values("NORAD_CAT_ID")
         .drop_duplicates("LAUNCH_DESIGNATOR")[["LAUNCH_DESIGNATOR", "LAUNCH_YEAR", "LAUNCH_COUNTRY"]]
     )
-    launches = launches[launches["LAUNCH_DESIGNATOR"].str.len() == 8]
+    launches = launches[launches["LAUNCH_DESIGNATOR"].str.len() == 8].copy()
+    launches.loc[~launches["LAUNCH_COUNTRY"].isin(LAUNCH_COUNTRIES), "LAUNCH_COUNTRY"] = "Other"
     table = (
-        launches.groupby(["LAUNCH_YEAR", "LAUNCH_COUNTRY"]).size().unstack(fill_value=0)
+        launches.groupby(["LAUNCH_YEAR", "LAUNCH_COUNTRY"])
+        .size()
+        .unstack(fill_value=0)
         .reindex(columns=LAUNCH_COUNTRIES, fill_value=0)
     )
     years = range(int(table.index.min()), int(table.index.max()) + 1)
@@ -74,7 +75,9 @@ def orbit_crowding(sc: pd.DataFrame) -> dict[str, Any]:
     table = on.groupby(["ORBIT_CLASS", "CATEGORY"]).size().unstack(fill_value=0)
     table = table.reindex(columns=list(CATEGORIES), fill_value=0)
     order = [c for c in ("LEO", "MEO", "GEO", "HEO", "Beyond GEO", "Unknown") if c in table.index]
-    rows = [{"orbit": o, **{c: int(table.loc[o, c]) for c in CATEGORIES}, "total": int(table.loc[o].sum())} for o in order]
+    rows = [
+        {"orbit": o, **{c: int(table.loc[o, c]) for c in CATEGORIES}, "total": int(table.loc[o].sum())} for o in order
+    ]
     return {"series": list(CATEGORIES), "rows": rows}
 
 
@@ -93,7 +96,8 @@ def starlink_growth(sc: pd.DataFrame, now: datetime) -> dict[str, Any]:
     st = sc[sc["IS_STARLINK"] & (sc["OBJECT_TYPE"] == "PAY")].dropna(subset=["LAUNCH_DATE"])
     if st.empty:
         return {"rows": []}
-    months = pd.period_range(st["LAUNCH_DATE"].min().to_period("M"), pd.Timestamp(now).tz_localize(None).to_period("M"), freq="M")
+    first = st["LAUNCH_DATE"].min().to_period("M")
+    months = pd.period_range(first, pd.Timestamp(now).tz_localize(None).to_period("M"), freq="M")
     launch_m = st["LAUNCH_DATE"].dt.to_period("M").value_counts()
     decay_m = st["DECAY_DATE"].dropna().dt.to_period("M").value_counts()
     launched = launch_m.reindex(months, fill_value=0).cumsum()

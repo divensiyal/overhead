@@ -257,8 +257,6 @@ def find_visible_passes(
             continue  # MEO/GEO objects are far too faint for the naked eye
         if abs(observer.latitude) > max_visible_latitude(el.inclination, el.apogee_km, min_elevation):
             continue
-        out.extend(
-            find_passes(el, observer, start, end, min_elevation, only_visible=True, dark=dark)
-        )
+        out.extend(find_passes(el, observer, start, end, min_elevation, only_visible=True, dark=dark))
     out.sort(key=lambda p: p.visible_start or p.rise)
     return out

@@ -10,8 +10,15 @@ import pandas as pd
 from ..orbits import OrbitalElements
 
 GP_NUMERIC = [
-    "MEAN_MOTION", "ECCENTRICITY", "INCLINATION", "RA_OF_ASC_NODE", "ARG_OF_PERICENTER",
-    "MEAN_ANOMALY", "BSTAR", "MEAN_MOTION_DOT", "MEAN_MOTION_DDOT",
+    "MEAN_MOTION",
+    "ECCENTRICITY",
+    "INCLINATION",
+    "RA_OF_ASC_NODE",
+    "ARG_OF_PERICENTER",
+    "MEAN_ANOMALY",
+    "BSTAR",
+    "MEAN_MOTION_DOT",
+    "MEAN_MOTION_DDOT",
 ]
 GP_INT = ["NORAD_CAT_ID", "ELEMENT_SET_NO", "REV_AT_EPOCH", "EPHEMERIS_TYPE"]
 GP_REQUIRED = ["OBJECT_NAME", "NORAD_CAT_ID", "EPOCH", *GP_NUMERIC[:6]]
@@ -54,11 +61,7 @@ def merge_gp_sources(frames: Mapping[str, pd.DataFrame]) -> pd.DataFrame:
     if not parts:
         return pd.DataFrame()
     allrows = pd.concat(parts, ignore_index=True)
-    groups = (
-        allrows.groupby("NORAD_CAT_ID")["SOURCE"]
-        .agg(lambda s: ",".join(sorted(set(s))))
-        .rename("GROUPS")
-    )
+    groups = allrows.groupby("NORAD_CAT_ID")["SOURCE"].agg(lambda s: ",".join(sorted(set(s)))).rename("GROUPS")
     newest = (
         allrows.sort_values("EPOCH")
         .drop_duplicates("NORAD_CAT_ID", keep="last")

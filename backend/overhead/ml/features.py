@@ -12,7 +12,7 @@ import math
 import numpy as np
 import pandas as pd
 
-from ..orbits import elements_from_apsides, period_minutes, mean_motion_from_semi_major_axis
+from ..orbits import elements_from_apsides, mean_motion_from_semi_major_axis, period_minutes
 
 FEATURES = [
     "inclination",

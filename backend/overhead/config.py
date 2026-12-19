@@ -11,7 +11,7 @@ def normalize_db_url(url: str) -> str:
     """Accept the plain postgres:// URL Supabase shows and select the psycopg 3 driver."""
     for prefix in ("postgres://", "postgresql://"):
         if url.startswith(prefix):
-            return "postgresql+psycopg://" + url[len(prefix):]
+            return "postgresql+psycopg://" + url[len(prefix) :]
     return url
 
 

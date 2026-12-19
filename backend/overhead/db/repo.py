@@ -12,6 +12,7 @@ from sqlalchemy import Connection, Engine, create_engine, delete, func, insert, 
 
 from .schema import gp_elements, metadata, ml_models, refresh_runs, satcat, stats
 
+# fmt: off
 SATCAT_COLUMNS = {
     "NORAD_CAT_ID": "norad_id", "OBJECT_NAME": "object_name", "OBJECT_ID": "object_id",
     "OBJECT_TYPE": "object_type", "OPS_STATUS_CODE": "ops_status", "OWNER": "owner",
@@ -32,6 +33,7 @@ GP_COLUMNS = {
     "ELEMENT_SET_NO": "element_set_no", "REV_AT_EPOCH": "rev_at_epoch",
     "CLASSIFICATION_TYPE": "classification", "EPHEMERIS_TYPE": "ephemeris_type", "GROUPS": "groups",
 }
+# fmt: on
 # Map DB columns back to the OMM keys used by OrbitalElements.from_omm().
 DB_TO_OMM = {v: k for k, v in GP_COLUMNS.items()}
 KEEP_MODELS = 5
@@ -151,9 +153,13 @@ def finish_run(engine: Engine, run_id: int, status: str, details: dict) -> None:
 
 
 def latest_refresh(conn: Connection) -> dict | None:
-    row = conn.execute(
-        select(refresh_runs).where(refresh_runs.c.status == "success").order_by(refresh_runs.c.id.desc()).limit(1)
-    ).mappings().first()
+    row = (
+        conn.execute(
+            select(refresh_runs).where(refresh_runs.c.status == "success").order_by(refresh_runs.c.id.desc()).limit(1)
+        )
+        .mappings()
+        .first()
+    )
     return dict(row) if row else None
 
 
@@ -163,10 +169,23 @@ def recent_runs(conn: Connection, limit: int = 10) -> list[dict]:
 
 
 CATALOG_FIELDS = [
-    gp_elements.c.norad_id, gp_elements.c.object_name, gp_elements.c.object_id, gp_elements.c.epoch,
-    gp_elements.c.mean_motion, gp_elements.c.eccentricity, gp_elements.c.inclination, gp_elements.c.raan,
-    gp_elements.c.arg_pericenter, gp_elements.c.mean_anomaly, gp_elements.c.bstar, gp_elements.c.groups,
-    satcat.c.object_type, satcat.c.category, satcat.c.country, satcat.c.operator, satcat.c.orbit_class,
+    gp_elements.c.norad_id,
+    gp_elements.c.object_name,
+    gp_elements.c.object_id,
+    gp_elements.c.epoch,
+    gp_elements.c.mean_motion,
+    gp_elements.c.eccentricity,
+    gp_elements.c.inclination,
+    gp_elements.c.raan,
+    gp_elements.c.arg_pericenter,
+    gp_elements.c.mean_anomaly,
+    gp_elements.c.bstar,
+    gp_elements.c.groups,
+    satcat.c.object_type,
+    satcat.c.category,
+    satcat.c.country,
+    satcat.c.operator,
+    satcat.c.orbit_class,
     satcat.c.launch_date,
 ]
 
@@ -228,9 +247,11 @@ def search_satcat(
     if on_orbit is not None:
         conds.append(satcat.c.on_orbit.is_(on_orbit))
     total = conn.execute(select(func.count()).select_from(satcat).where(*conds)).scalar_one()
-    rows = conn.execute(
-        select(satcat).where(*conds).order_by(satcat.c.norad_id.desc()).limit(limit).offset(offset)
-    ).mappings().all()
+    rows = (
+        conn.execute(select(satcat).where(*conds).order_by(satcat.c.norad_id.desc()).limit(limit).offset(offset))
+        .mappings()
+        .all()
+    )
     return int(total), [dict(r) for r in rows]
 
 
@@ -243,12 +264,16 @@ def get_stats(conn: Connection) -> dict[str, Any]:
 
 
 def active_model(conn: Connection) -> dict | None:
-    row = conn.execute(
-        select(ml_models.c.id, ml_models.c.version, ml_models.c.metrics, ml_models.c.model, ml_models.c.created_at)
-        .where(ml_models.c.is_active.is_(True))
-        .order_by(ml_models.c.id.desc())
-        .limit(1)
-    ).mappings().first()
+    row = (
+        conn.execute(
+            select(ml_models.c.id, ml_models.c.version, ml_models.c.metrics, ml_models.c.model, ml_models.c.created_at)
+            .where(ml_models.c.is_active.is_(True))
+            .order_by(ml_models.c.id.desc())
+            .limit(1)
+        )
+        .mappings()
+        .first()
+    )
     return dict(row) if row else None
 
 

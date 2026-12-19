@@ -51,7 +51,7 @@ def size_bin(rcs: pd.Series) -> pd.Series:
     out[rcs < RCS_SMALL_MAX] = "small"
     out[(rcs >= RCS_SMALL_MAX) & (rcs < RCS_MEDIUM_MAX)] = "medium"
     out[rcs >= RCS_MEDIUM_MAX] = "large"
-    return out
+    return out.where(out.notna(), None)
 
 
 def categorize(object_type: pd.Series, ops_status: pd.Series) -> pd.Series:
@@ -97,8 +97,7 @@ def enrich_satcat(df: pd.DataFrame) -> pd.DataFrame:
     out["COUNTRY"] = out["OWNER"].map(owner_name)
     out["COUNTRY_GROUP"] = out["OWNER"].map(owner_group)
     out["OPERATOR"] = [
-        operator_for(n, o, t)
-        for n, o, t in zip(out["OBJECT_NAME"], out["OWNER"], out["OBJECT_TYPE"], strict=True)
+        operator_for(n, o, t) for n, o, t in zip(out["OBJECT_NAME"], out["OWNER"], out["OBJECT_TYPE"], strict=True)
     ]
     out["LAUNCH_COUNTRY"] = out["LAUNCH_SITE"].map(launch_country)
     out["LAUNCH_YEAR"] = out["LAUNCH_DATE"].dt.year.astype("Int64")

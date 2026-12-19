@@ -163,9 +163,7 @@ def train_and_evaluate(sc: pd.DataFrame, cv_folds: int = 5) -> TrainResult:
         temporal = _metrics(y[~old], tm.predict(X[~old])) | {"cutoff": TEMPORAL_CUTOFF.date().isoformat()}
 
     # 6) Which features matter (on held-out data).
-    pi = permutation_importance(
-        main, X.iloc[te], y[te], n_repeats=5, random_state=SEED, scoring="f1_macro", n_jobs=1
-    )
+    pi = permutation_importance(main, X.iloc[te], y[te], n_repeats=5, random_state=SEED, scoring="f1_macro", n_jobs=1)
     importances = sorted(
         (
             {"feature": f, "importance": round(float(m), 4), "std": round(float(s), 4)}

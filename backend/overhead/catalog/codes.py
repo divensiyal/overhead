@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 
+# fmt: off
 OWNER_NAMES: dict[str, str] = {
     "AB": "Arabsat", "ABS": "Asia Broadcast Satellite", "AC": "AsiaSat", "ALG": "Algeria",
     "ANG": "Angola", "ARGN": "Argentina", "ARM": "Armenia", "ASRA": "Austria", "AUS": "Australia",
@@ -75,6 +76,8 @@ LAUNCH_SITE_COUNTRY: dict[str, str] = {
     "ALCLC": "Brazil",
 }
 
+# fmt: on
+
 # (regex on OBJECT_NAME, operator) - first match wins.
 _OPERATOR_PATTERNS: list[tuple[str, str]] = [
     (r"^STARLINK", "SpaceX (Starlink)"),
@@ -115,9 +118,20 @@ _OPERATOR_PATTERNS: list[tuple[str, str]] = [
 _COMPILED = [(re.compile(p), op) for p, op in _OPERATOR_PATTERNS]
 
 _OWNER_AS_OPERATOR = {
-    "GLOB": "Globalstar", "IRID": "Iridium", "ORB": "ORBCOMM", "ITSO": "Intelsat", "SES": "SES",
-    "O3B": "SES", "EUTE": "Eutelsat", "IM": "Inmarsat", "EUME": "EUMETSAT", "ESA": "ESA",
-    "ISRO": "ISRO", "AB": "Arabsat", "AC": "AsiaSat", "ABS": "Asia Broadcast Satellite",
+    "GLOB": "Globalstar",
+    "IRID": "Iridium",
+    "ORB": "ORBCOMM",
+    "ITSO": "Intelsat",
+    "SES": "SES",
+    "O3B": "SES",
+    "EUTE": "Eutelsat",
+    "IM": "Inmarsat",
+    "EUME": "EUMETSAT",
+    "ESA": "ESA",
+    "ISRO": "ISRO",
+    "AB": "Arabsat",
+    "AC": "AsiaSat",
+    "ABS": "Asia Broadcast Satellite",
 }
 
 

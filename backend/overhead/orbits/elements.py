@@ -156,9 +156,7 @@ class OrbitalElements:
 
     @property
     def nodal_precession_deg_per_day(self) -> float:
-        return float(
-            nodal_precession_deg_per_day(self.semi_major_axis_km, self.eccentricity, self.inclination)
-        )
+        return float(nodal_precession_deg_per_day(self.semi_major_axis_km, self.eccentricity, self.inclination))
 
     @property
     def is_sun_synchronous(self) -> bool:

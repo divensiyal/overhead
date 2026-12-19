@@ -137,8 +137,7 @@ def ground_track(
     lat, lon = wgs84.latlon_of(geo)
     height = wgs84.height_of(geo).km
     return [
-        GeoPoint(times[k], float(lat.degrees[k]), float(lon.degrees[k]), float(height[k]))
-        for k in range(len(times))
+        GeoPoint(times[k], float(lat.degrees[k]), float(lon.degrees[k]), float(height[k])) for k in range(len(times))
     ]
 
 
