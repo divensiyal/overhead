@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from ...config import get_settings
 from ...db import repo
-from ...orbits import Observer, OrbitalElements, find_passes, find_visible_passes
+from ...orbits import Observer, OrbitalElements, find_passes, find_visible_passes, twilight_segments
 from ..deps import get_store, load_elements
 from ..store import DataStore
 
@@ -107,10 +107,16 @@ def visible_passes(
     result = store.memo(
         key, lambda: find_visible_passes(bright, obs, start, start + timedelta(hours=hours), min_elevation)
     )
+    twilight = store.memo(
+        ("twilight", obs, start, hours), lambda: twilight_segments(obs, start, start + timedelta(hours=hours))
+    )
     now = datetime.now(UTC)
     return {
         "observer": {"lat": obs.latitude, "lon": obs.longitude, "elevation_m": obs.elevation_m},
         "window": {"start": start.isoformat(), "hours": hours},
+        "twilight": [
+            {"start": t["start"].isoformat(), "end": t["end"].isoformat(), "phase": t["phase"]} for t in twilight
+        ],
         "objects_considered": len(bright),
         "passes": [p.as_dict() for p in result if (p.visible_end or p.set) > now],
     }

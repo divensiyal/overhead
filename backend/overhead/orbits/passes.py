@@ -121,24 +121,40 @@ def observer_sun_altitude(observer: Observer, t) -> np.ndarray:
     return np.atleast_1d(alt.degrees)
 
 
-def dark_intervals(observer: Observer, start: datetime, end: datetime) -> list[tuple[datetime, datetime]]:
-    """Periods when the Sun is below civil twilight (-6 deg) for the observer."""
+TWILIGHT_PHASES = {0: "night", 1: "astronomical", 2: "nautical", 3: "civil", 4: "day"}
+
+
+def twilight_segments(observer: Observer, start: datetime, end: datetime) -> list[dict]:
+    """Split [start, end] into day / civil / nautical / astronomical twilight / night.
+
+    Civil twilight: Sun 0-6 deg below the horizon; nautical 6-12; astronomical
+    12-18; night below 18. Satellites become visible once civil twilight ends.
+    """
     ts = get_timescale()
     eph = get_ephemeris()
-    t0, t1 = ts.from_datetime(_utc(start)), ts.from_datetime(_utc(end))
+    start, end = _utc(start), _utc(end)
+    t0, t1 = ts.from_datetime(start), ts.from_datetime(end)
     f = almanac.dark_twilight_day(eph, observer.topos())
     times, codes = almanac.find_discrete(t0, t1, f)
-    # codes: 0 dark, 1 astronomical, 2 nautical, 3 civil twilight, 4 day.
-    dark_now = bool(f(t0) <= 2)
-    edges = [_utc(start)] + [_utc(t) for t in times.utc_datetime()] + [_utc(end)]
-    states = [dark_now] + [bool(c <= 2) for c in codes]
+    edges = [start] + [_utc(t) for t in times.utc_datetime()] + [end]
+    states = [int(f(t0))] + [int(c) for c in codes]
+    return [
+        {"start": edges[k], "end": edges[k + 1], "phase": TWILIGHT_PHASES[states[k]], "code": states[k]}
+        for k in range(len(states))
+        if edges[k] < edges[k + 1]
+    ]
+
+
+def dark_intervals(observer: Observer, start: datetime, end: datetime) -> list[tuple[datetime, datetime]]:
+    """Periods when the Sun is below civil twilight (-6 deg) for the observer."""
     out: list[tuple[datetime, datetime]] = []
-    for k, is_dark in enumerate(states):
-        if is_dark and edges[k] < edges[k + 1]:
-            if out and out[-1][1] == edges[k]:
-                out[-1] = (out[-1][0], edges[k + 1])
-            else:
-                out.append((edges[k], edges[k + 1]))
+    for seg in twilight_segments(observer, start, end):
+        if seg["code"] > 2:  # civil twilight or day
+            continue
+        if out and out[-1][1] == seg["start"]:
+            out[-1] = (out[-1][0], seg["end"])
+        else:
+            out.append((seg["start"], seg["end"]))
     return out
 
 

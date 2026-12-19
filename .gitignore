@@ -16,3 +16,4 @@ frontend/public/cesium/
 data/
 backend/data/
 .DS_Store
+*.tsbuildinfo

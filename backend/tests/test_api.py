@@ -59,6 +59,8 @@ def test_visible_passes_endpoint(client):
     d = client.get("/api/passes/visible", params={"lat": 12.97, "lon": 77.59, "hours": 24}).json()
     assert d["objects_considered"] > 0
     assert all(p["visible"] for p in d["passes"])
+    phases = {t["phase"] for t in d["twilight"]}
+    assert {"day", "civil", "night"} <= phases
     assert client.get("/api/passes/visible", params={"lat": 0, "lon": 0, "hours": 999}).status_code == 422
 
 

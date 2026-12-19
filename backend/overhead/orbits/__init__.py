@@ -28,6 +28,7 @@ from .passes import (
     find_passes,
     find_visible_passes,
     observer_sun_altitude,
+    twilight_segments,
 )
 from .propagate import (
     BatchState,
@@ -75,4 +76,5 @@ __all__ = [
     "teme_to_ecef",
     "to_earth_satellite",
     "to_satrec",
+    "twilight_segments",
 ]
