@@ -1,0 +1,50 @@
+# Local stack: PostgreSQL + the API. The frontend runs with `npm run dev`.
+#   docker compose up -d db api
+#   docker compose run --rm seed       # load synthetic data (offline)
+#   docker compose run --rm refresh    # or load real data from CelesTrak
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: overhead
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/overhead
+    ports: ["8000:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  refresh:
+    build: ./backend
+    profiles: [jobs]
+    command: python -m overhead.jobs.refresh
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/overhead
+    depends_on:
+      db: { condition: service_healthy }
+
+  seed:
+    image: python:3.13-slim
+    profiles: [jobs]
+    working_dir: /src
+    volumes: ["./backend:/src"]
+    command: >
+      sh -c "pip install -q -r requirements.txt &&
+             python scripts/make_synthetic_data.py --out /tmp/synthetic &&
+             python -m overhead.jobs.refresh --from-dir /tmp/synthetic"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/overhead
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  pgdata:

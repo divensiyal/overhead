@@ -1,0 +1,18 @@
+# Render Blueprint: the FastAPI backend as a free Docker web service.
+# Render -> New -> Blueprint -> pick this repo. It asks once for DATABASE_URL.
+services:
+  - type: web
+    name: overhead-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL
+        sync: false # paste the Supabase session-pooler connection string when prompted
+      - key: CORS_ORIGINS
+        value: "*"
